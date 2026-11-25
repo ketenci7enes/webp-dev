@@ -40,11 +40,22 @@ değerler içeren şablonu barındırır.
 
 | Method | Endpoint | Amaç | Başarılı | Hata | Durum |
 |---|---|---|---|---|---|
-| GET | /events | Listeyi getir | 200 | - | Bu sprint |
-| GET | /events/:id | Tek etkinlik | 200 | 404 | Bu sprint |
-| POST | /events | Yeni etkinlik | 201 | 400 | Bu sprint |
-| PATCH | /events/:id | Güncelle | 200 | 400, 404 | Sprint 9 |
-| DELETE | /events/:id | Sil | 204 | 404 | Sprint 9 |
+| GET | /health | Servis durumu | 200 | - | Çalışıyor |
+| GET | /events (?search= & ?category=) | Listeyi getir, ara ve filtrele | 200 | - | Çalışıyor |
+| GET | /events/upcoming | Yaklaşan etkinlikler (tarihe göre sıralı) | 200 | - | Çalışıyor |
+| GET | /events/:id | Tek etkinlik | 200 | 404 | Çalışıyor |
+| POST | /events | Yeni etkinlik | 201 | 400 | Çalışıyor |
+| PATCH | /events/:id | Güncelle (güncel kayıt döner) | 200 | 400, 404 | Çalışıyor |
+| DELETE | /events/:id | Sil (gövde yok) | 204 | 404 | Çalışıyor |
+
+`?search=` başlıkta büyük/küçük harf duyarsız arama yapar, `?category=`
+tam eşleşme uygular; ikisi birlikte kullanılabilir.
+
+### Tarih Biçimi
+
+API'de tarihler her yerde **GG-AA-YYYY** biçimindedir (örn. `15-10-2026`).
+Veritabanında gerçek `Date` olarak saklanır. `"2026-12-20"` gibi ISO
+biçimleri kabul edilmez ve **400** döner.
 
 ### Status Kodları
 
