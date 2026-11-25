@@ -7,11 +7,17 @@ function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
 }
 
-// GET /events (?category=Atölye isteğe bağlı)
+// GET /events (?search= & ?category=)
 export async function getEvents(req, res, next) {
   try {
-    const filter = req.query.category
-      ? { category: req.query.category } : {};
+    const { category, search } = req.query;
+    const filter = {};
+    if (typeof category === "string" && category) filter.category = category;
+    if (typeof search === "string" && search) {
+      // ( * ? gibi işaretler aramayı bozmasın
+      const guvenli = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.title = { $regex: guvenli, $options: "i" };
+    }
     const events = await Event.find(filter).sort({ date: 1 });
     res.json(events);
   } catch (err) {
