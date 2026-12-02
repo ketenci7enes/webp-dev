@@ -12,6 +12,15 @@ const eventSchema = new mongoose.Schema({
   location: { type: String, trim: true, default: "" },
   description: { type: String, trim: true,
     maxlength: 500, default: "" },
-}, { timestamps: true, toJSON: { getters: true }, id: false });
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: "User",
+    required: true },
+}, { timestamps: true, id: false,
+  toJSON: {
+    getters: true,
+    transform: (doc, ret) => {
+      delete ret.__v;
+      return ret;
+    },
+  } });
 
 export const Event = mongoose.model("Event", eventSchema);

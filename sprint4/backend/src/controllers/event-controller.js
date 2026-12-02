@@ -2,10 +2,18 @@ import mongoose from "mongoose";
 import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
 function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
+}
+
+function forbidden(res) {
+  return res.status(403).json({ error: { message: "Forbidden" } });
+}
+
+function sahibiMi(event, userId) {
+  return String(event.owner) === String(userId);
 }
 
 // GET /events (?search= & ?category=)
@@ -53,7 +61,8 @@ export async function getEventById(req, res, next) {
 // POST /events
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    // owner her zaman token'dan; body'deki owner yok sayılır
+    const event = await Event.create({ ...req.body, owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (err.name === "ValidationError" || err.name === "CastError") {
@@ -68,8 +77,10 @@ export async function createEvent(req, res, next) {
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res);
+    if (!sahibiMi(event, req.user.id)) return forbidden(res);
+    await event.deleteOne();
     res.status(204).end();
   } catch (err) {
     next(err);
@@ -80,6 +91,10 @@ export async function deleteEvent(req, res, next) {
 export async function updateEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res);
+    if (!sahibiMi(event, req.user.id)) return forbidden(res);
+
     const body = req.body ?? {};
     if (Object.keys(body).length === 0) {
       return res.status(400)
@@ -91,11 +106,8 @@ export async function updateEvent(req, res, next) {
         error: { message: `${korunan.join(", ")} cannot be changed` },
       });
     }
-    const event = await Event.findByIdAndUpdate(req.params.id, body, {
-      returnDocument: "after", // güncellenmiş kaydı döndür
-      runValidators: true,     // schema kuralları güncellemede de çalışsın
-    });
-    if (!event) return notFound(res);
+    event.set(body);
+    await event.save(); // schema kuralları güncellemede de çalışır
     res.json(event);
   } catch (err) {
     if (err.name === "ValidationError" || err.name === "CastError") {
